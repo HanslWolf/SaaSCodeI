@@ -7,6 +7,7 @@ use App\Models\ProductoModel;
 use App\Models\ClienteModel;
 use App\Models\VentaOnlineModel;
 use App\Models\VentaOnlineDetalleModel;
+use App\Models\StockMovimientoModel;
 
 class TiendaController extends BaseController
 {
@@ -19,7 +20,7 @@ class TiendaController extends BaseController
     {
         $email = strtolower(trim((string)$email));
         return $email === '' ? null : $email;
-        }
+    }
 
     private function normalizePhone(?string $telefono): ?string
     {
@@ -77,15 +78,14 @@ class TiendaController extends BaseController
         return (int)$clienteModel->insert([
             'microempresa_id' => $microId,
             'nombre' => $nombre,
-            'nit_ci' => $nitCi,
+            'nit_ci' => $nitCi ?: null,
             'telefono' => $telefono,
             'email' => $email,
             'is_active' => 1,
             'is_generico' => 0,
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
         ], true);
     }
+
     public function catalogo($microempresaId)
     {
         $microId = (int)$microempresaId;
@@ -116,7 +116,7 @@ class TiendaController extends BaseController
             case 'price_asc':  $builder->orderBy('productos.precio', 'ASC'); break;
             case 'price_desc': $builder->orderBy('productos.precio', 'DESC'); break;
             case 'name_asc':   $builder->orderBy('productos.nombre', 'ASC'); break;
-            default:           $builder->orderBy('productos.id', 'DESC'); // más nuevos
+            default:           $builder->orderBy('productos.id', 'DESC');
         }
 
         $productos = $builder->paginate(12);
@@ -142,7 +142,8 @@ class TiendaController extends BaseController
     {
         $microId = (int)$microempresaId;
         $prodId  = (int)$this->request->getPost('producto_id');
-        $qty     = max(1, (int)$this->request->getPost('cantidad'));
+        $qtyRaw  = $this->request->getPost('cantidad');
+        $qty     = max(1, (int)$qtyRaw);
 
         $producto = (new ProductoModel())
             ->where('microempresa_id', $microId)
@@ -154,6 +155,15 @@ class TiendaController extends BaseController
             return redirect()->back()->with('error', 'Producto inválido.');
         }
 
+        $stockDisponible = (int)$producto['stock'];
+        if ($stockDisponible < 1) {
+            return redirect()->back()->with('error', 'Producto sin stock.');
+        }
+
+        if ($qty > $stockDisponible) {
+            return redirect()->back()->with('error', 'Stock insuficiente. Disponible: ' . $stockDisponible);
+        }
+
         $key = $this->cartKey($microId);
         $cart = session()->get($key) ?? [];
 
@@ -162,9 +172,74 @@ class TiendaController extends BaseController
                 'id' => $producto['id'],
                 'nombre' => $producto['nombre'],
                 'precio' => (float)$producto['precio'],
-                session()->set($this->cartKey($microId), $cart);
+                'cantidad' => 0,
+            ];
+        }
+
+        $nuevaCantidad = $cart[$prodId]['cantidad'] + $qty;
+        if ($nuevaCantidad > $stockDisponible) {
+            return redirect()->back()->with('error', 'Stock insuficiente. Disponible: ' . $stockDisponible);
+        }
+
+        $cart[$prodId]['cantidad'] = $nuevaCantidad;
+
+        session()->set($key, $cart);
+        return redirect()->to("tienda/{$microId}/carrito")->with('msg', 'Producto agregado al carrito');
+    }
+
+    public function carrito($microempresaId)
+    {
+        $microId = (int)$microempresaId;
+        $cart = session()->get($this->cartKey($microId)) ?? [];
+
+        $total = 0;
+        foreach ($cart as $it) {
+            $total += ((float)$it['precio'] * (int)$it['cantidad']);
+        }
+
+        return view('tienda/carrito', [
+            'microId' => $microId,
+            'cart' => $cart,
+            'total' => $total
+        ]);
+    }
+
+    public function update($microempresaId)
+    {
+        $microId = (int)$microempresaId;
+        $cart = session()->get($this->cartKey($microId)) ?? [];
+
+        $cantidades = (array)$this->request->getPost('cantidad');
+        foreach ($cantidades as $prodId => $qty) {
+            $pid = (int)$prodId;
+            if (!isset($cart[$pid])) {
+                continue;
+            }
+
+            $cantidad = (int)$qty;
+            if ($cantidad <= 0) {
+                unset($cart[$pid]);
+                continue;
+            }
+
+            $cart[$pid]['cantidad'] = $cantidad;
+        }
+
+        session()->set($this->cartKey($microId), $cart);
+        return redirect()->to("tienda/{$microId}/carrito")->with('msg', 'Carrito actualizado');
+    }
+
+    public function remove($microempresaId)
+    {
+        $microId = (int)$microempresaId;
+        $prodId = (int)$this->request->getPost('producto_id');
+
+        $cart = session()->get($this->cartKey($microId)) ?? [];
+        unset($cart[$prodId]);
+
+        session()->set($this->cartKey($microId), $cart);
         return redirect()->to("tienda/{$microId}/carrito")->with('msg', 'Producto eliminado');
-    }}
+    }
 
     public function checkout($microempresaId)
     {
@@ -185,7 +260,9 @@ class TiendaController extends BaseController
     {
         $microId = (int)$microempresaId;
         $cart = session()->get($this->cartKey($microId)) ?? [];
-        if (empty($cart)) return redirect()->to("tienda/{$microId}/carrito")->with('error', 'Carrito vacío.');
+        if (empty($cart)) {
+            return redirect()->to("tienda/{$microId}/carrito")->with('error', 'Carrito vacío.');
+        }
 
         $clienteNombre   = trim((string)$this->request->getPost('nombre'));
         $clienteTelefono = $this->normalizePhone($this->request->getPost('telefono'));
@@ -214,6 +291,7 @@ class TiendaController extends BaseController
             // 2) Crear venta
             $ventaModel = new VentaOnlineModel();
             $detalleModel = new VentaOnlineDetalleModel();
+            $stockMovimientoModel = new StockMovimientoModel();
 
             $codigo = $ventaModel->generarCodigo();
             $token  = $ventaModel->generarToken();
@@ -230,7 +308,9 @@ class TiendaController extends BaseController
                 'updated_at' => date('Y-m-d H:i:s'),
             ], true);
 
-            if (!$ventaId) throw new \Exception('No se pudo crear la venta.');
+            if (!$ventaId) {
+                throw new \Exception('No se pudo crear la venta.');
+            }
 
             // 3) Validar stock + detalle + total
             $total = 0;
@@ -238,6 +318,10 @@ class TiendaController extends BaseController
             foreach ($cart as $it) {
                 $pid = (int)$it['id'];
                 $qty = (int)$it['cantidad'];
+
+                if ($qty <= 0) {
+                    throw new \Exception('Cantidad inválida para el producto seleccionado.');
+                }
 
                 $producto = $db->table('productos')
                     ->select('id, nombre, stock, precio, is_active')
@@ -251,22 +335,27 @@ class TiendaController extends BaseController
                     throw new \Exception('Producto no disponible para la compra.');
                 }
 
-                if ((int)$producto['stock'] < $qty) {
-                    throw new \Exception('Stock insuficiente para ' . $producto['nombre'] . '. Disponible: ' . (int)$producto['stock']);
+                $stockAntes = (int)$producto['stock'];
+                if ($stockAntes < $qty) {
+                    throw new \Exception('Stock insuficiente para ' . $producto['nombre'] . '. Disponible: ' . $stockAntes);
                 }
 
                 $precio = (float)$producto['precio'];
                 $sub = round($qty * $precio, 2);
                 $total += $sub;
 
-                $detalleModel->insert([
+                $detalleId = $detalleModel->insert([
                     'venta_id' => $ventaId,
                     'producto_id' => $pid,
                     'cantidad' => $qty,
                     'precio' => $precio,
                     'subtotal' => $sub,
                     'created_at' => date('Y-m-d H:i:s'),
-                ]);
+                ], true);
+
+                if (!$detalleId) {
+                    throw new \Exception('No se pudo registrar el detalle de la venta.');
+                }
 
                 $db->table('productos')
                     ->set('stock', 'stock - ' . $qty, false)
@@ -278,9 +367,26 @@ class TiendaController extends BaseController
                 if ($db->affectedRows() !== 1) {
                     throw new \Exception('No se pudo descontar stock para ' . $producto['nombre'] . '.');
                 }
+
+                $stockDespues = $stockAntes - $qty;
+
+                $stockMovimientoModel->insert([
+                    'microempresa_id' => $microId,
+                    'producto_id' => $pid,
+                    'tipo' => 'OUT',
+                    'motivo' => 'VENTA',
+                    'ref_id' => $ventaId,
+                    'cantidad' => $qty,
+                    'stock_antes' => $stockAntes,
+                    'stock_despues' => $stockDespues,
+                    'nota' => 'Venta online',
+                    'created_at' => date('Y-m-d H:i:s'),
+                ]);
             }
 
-            if ($total <= 0) throw new \Exception('Total inválido.');
+            if ($total <= 0) {
+                throw new \Exception('Total inválido.');
+            }
 
             // 4) Generar payload QR (demo / adaptable)
             $payload = "PAGO|VENTA={$codigo}|TOTAL={$total}|MICRO={$microId}";
@@ -302,5 +408,53 @@ class TiendaController extends BaseController
             $db->transRollback();
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
+    }
+
+    public function verVenta($id)
+    {
+        $ventaId = (int)$id;
+
+        $venta = (new VentaOnlineModel())->find($ventaId);
+        if (!$venta) {
+            return redirect()->to('/')->with('error', 'Venta no encontrada.');
+        }
+
+        $detalles = (new VentaOnlineDetalleModel())
+            ->select('ventas_online_detalle.*, productos.nombre as producto_nombre')
+            ->join('productos', 'productos.id = ventas_online_detalle.producto_id', 'left')
+            ->where('venta_id', $ventaId)
+            ->findAll();
+
+        return view('tienda/venta_qr', [
+            'venta' => $venta,
+            'detalles' => $detalles,
+        ]);
+    }
+
+    // PDF comprobante: /tienda/venta/{id}/pdf/{token}
+    public function pdf($id, $token)
+    {
+        $ventaId = (int)$id;
+        $venta = (new VentaOnlineModel())->find($ventaId);
+        if (!$venta || $venta['token'] !== $token) {
+            return redirect()->to('/')->with('error', 'Acceso no permitido.');
+        }
+
+        $detalles = (new VentaOnlineDetalleModel())
+            ->select('ventas_online_detalle.*, productos.nombre as producto_nombre')
+            ->join('productos', 'productos.id = ventas_online_detalle.producto_id', 'left')
+            ->where('venta_id', $ventaId)
+            ->findAll();
+
+        $html = view('tienda/pdf_comprobante', ['venta'=>$venta, 'detalles'=>$detalles]);
+
+        $dompdf = new \Dompdf\Dompdf();
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4', 'portrait');
+        $dompdf->render();
+
+        return $this->response
+            ->setContentType('application/pdf')
+            ->setBody($dompdf->output());
     }
 }

@@ -19,6 +19,8 @@ class ClienteModel extends Model
         'direccion',
         'is_active',
         'is_generico',
+        'created_at',
+        'updated_at',
     ];
 
     protected $validationRules = [
@@ -40,7 +42,9 @@ class ClienteModel extends Model
                     ->where('is_generico', 1)
                     ->first();
 
-        if ($gen) return $gen;
+        if ($gen) {
+            return $gen;
+        }
 
         $id = $this->insert([
             'microempresa_id' => $microId,
