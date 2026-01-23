@@ -10,17 +10,17 @@ class CreateRolesTable extends Migration
     {
         $this->forge->addField([
             'id' => ['type'=>'INT','constraint'=>11,'unsigned'=>true,'auto_increment'=>true],
-            'nombre' => ['type'=>'VARCHAR','constraint'=>50], // admin, microempresa_P, vendedor
+            'nombre' => ['type'=>'VARCHAR','constraint'=>50],
             'created_at' => ['type'=>'DATETIME','null'=>true],
             'updated_at' => ['type'=>'DATETIME','null'=>true],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addUniqueKey('nombre');
-        $this->forge->createTable('roles');
+        $this->forge->createTable('roles', true, ['ENGINE' => 'InnoDB']);
     }
 
     public function down()
     {
-        $this->forge->dropTable('roles');
+        $this->forge->dropTable('roles', true);
     }
 }

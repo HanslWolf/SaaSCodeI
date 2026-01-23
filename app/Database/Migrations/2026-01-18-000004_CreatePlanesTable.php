@@ -20,11 +20,11 @@ class CreatePlanesTable extends Migration
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addUniqueKey('nombre');
-        $this->forge->createTable('planes');
+        $this->forge->createTable('planes', true, ['ENGINE' => 'InnoDB']);
     }
 
     public function down()
     {
-        $this->forge->dropTable('planes');
+        $this->forge->dropTable('planes', true);
     }
 }

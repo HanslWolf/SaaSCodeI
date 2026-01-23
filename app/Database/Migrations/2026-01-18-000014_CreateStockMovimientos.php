@@ -12,9 +12,9 @@ class CreateStockMovimientos extends Migration
             'id'             => ['type' => 'INT', 'unsigned' => true, 'auto_increment' => true],
             'microempresa_id'=> ['type' => 'INT', 'unsigned' => true],
             'producto_id'    => ['type' => 'INT', 'unsigned' => true],
-            'tipo'           => ['type' => 'VARCHAR', 'constraint' => 10], // IN | OUT | AJUSTE
-            'motivo'         => ['type' => 'VARCHAR', 'constraint' => 30], // COMPRA | VENTA | AJUSTE
-            'ref_id'         => ['type' => 'INT', 'unsigned' => true, 'null' => true], // compra_id / venta_id
+            'tipo'           => ['type' => 'VARCHAR', 'constraint' => 10],
+            'motivo'         => ['type' => 'VARCHAR', 'constraint' => 30],
+            'ref_id'         => ['type' => 'INT', 'unsigned' => true, 'null' => true],
             'cantidad'       => ['type' => 'INT', 'default' => 0],
             'stock_antes'    => ['type' => 'INT', 'default' => 0],
             'stock_despues'  => ['type' => 'INT', 'default' => 0],
@@ -30,7 +30,7 @@ class CreateStockMovimientos extends Migration
         $this->forge->addForeignKey('microempresa_id', 'microempresas', 'id', 'CASCADE', 'CASCADE');
         $this->forge->addForeignKey('producto_id', 'productos', 'id', 'CASCADE', 'CASCADE');
 
-        $this->forge->createTable('stock_movimientos', true);
+        $this->forge->createTable('stock_movimientos', true, ['ENGINE' => 'InnoDB']);
     }
 
     public function down()

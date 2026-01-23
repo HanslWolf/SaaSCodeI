@@ -24,7 +24,7 @@ class CreateVentaDetalle extends Migration
         $this->forge->addForeignKey('venta_id', 'ventas', 'id', 'CASCADE', 'CASCADE');
         $this->forge->addForeignKey('producto_id', 'productos', 'id', 'RESTRICT', 'CASCADE');
 
-        $this->forge->createTable('venta_detalle', true);
+        $this->forge->createTable('venta_detalle', true, ['ENGINE' => 'InnoDB']);
     }
 
     public function down()

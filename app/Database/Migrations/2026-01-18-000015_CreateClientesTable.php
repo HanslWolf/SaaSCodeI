@@ -30,7 +30,7 @@ class CreateClientesTable extends Migration
 
         $this->forge->addForeignKey('microempresa_id', 'microempresas', 'id', 'CASCADE', 'CASCADE');
 
-        $this->forge->createTable('clientes', true);
+        $this->forge->createTable('clientes', true, ['ENGINE' => 'InnoDB']);
     }
 
     public function down()

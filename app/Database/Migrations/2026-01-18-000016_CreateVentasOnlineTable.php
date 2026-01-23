@@ -30,7 +30,7 @@ class CreateVentasOnlineTable extends Migration
         $this->forge->addForeignKey('microempresa_id', 'microempresas', 'id', 'CASCADE', 'CASCADE');
         $this->forge->addForeignKey('cliente_id', 'clientes', 'id', 'SET NULL', 'CASCADE');
 
-        $this->forge->createTable('ventas_online', true);
+        $this->forge->createTable('ventas_online', true, ['ENGINE' => 'InnoDB']);
     }
 
     public function down()

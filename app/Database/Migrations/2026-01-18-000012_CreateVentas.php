@@ -11,7 +11,7 @@ class CreateVentas extends Migration
         $this->forge->addField([
             'id'             => ['type' => 'INT', 'unsigned' => true, 'auto_increment' => true],
             'microempresa_id'=> ['type' => 'INT', 'unsigned' => true],
-            'user_id'        => ['type' => 'INT', 'unsigned' => true, 'null' => true], // vendedor
+            'user_id'        => ['type' => 'INT', 'unsigned' => true, 'null' => true],
             'total'          => ['type' => 'DECIMAL', 'constraint' => '10,2', 'default' => 0],
             'created_at'     => ['type' => 'DATETIME', 'null' => true],
         ]);
@@ -23,7 +23,7 @@ class CreateVentas extends Migration
         $this->forge->addForeignKey('microempresa_id', 'microempresas', 'id', 'CASCADE', 'CASCADE');
         $this->forge->addForeignKey('user_id', 'users', 'id', 'SET NULL', 'CASCADE');
 
-        $this->forge->createTable('ventas', true);
+        $this->forge->createTable('ventas', true, ['ENGINE' => 'InnoDB']);
     }
 
     public function down()

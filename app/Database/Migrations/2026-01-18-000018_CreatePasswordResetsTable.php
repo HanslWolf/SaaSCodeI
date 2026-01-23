@@ -18,11 +18,11 @@ class CreatePasswordResetsTable extends Migration
         $this->forge->addKey('id', true);
         $this->forge->addKey('email');
         $this->forge->addUniqueKey('token');
-        $this->forge->createTable('password_resets');
+        $this->forge->createTable('password_resets', true, ['ENGINE' => 'InnoDB']);
     }
 
     public function down()
     {
-        $this->forge->dropTable('password_resets');
+        $this->forge->dropTable('password_resets', true);
     }
 }
