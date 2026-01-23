@@ -11,8 +11,6 @@ class VentaOnlineDetalleModel extends Model
 
     protected $returnType = 'array';
     protected $useAutoIncrement = true;
-    
-
 
     // IMPORTANTE: si tu tabla NO tiene created_at/updated_at
     protected $useTimestamps = false;
@@ -24,5 +22,6 @@ class VentaOnlineDetalleModel extends Model
         'cantidad',
         'precio',
         'subtotal',
+        'created_at',
     ];
 }

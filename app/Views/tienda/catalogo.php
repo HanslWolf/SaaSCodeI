@@ -48,7 +48,7 @@
         </div>
 
         <?php
-          $base = base_url("tienda/$microId/catalogo");
+          $base = base_url("tienda/$microId");
           $allUrl = $base . '?' . http_build_query(['q'=>$q ?? '', 'sort'=>$sort ?? '']);
         ?>
         <a class="<?= empty($cat) ? 'active' : '' ?>" href="<?= $allUrl ?>">Todas</a>

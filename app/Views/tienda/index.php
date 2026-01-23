@@ -3,7 +3,7 @@
 
 <div class="page-header d-flex align-items-center justify-content-between">
   <h3 class="page-title mb-0">Tienda</h3>
-  <a class="btn btn-outline-primary" href="<?= site_url('carrito') ?>">
+  <a class="btn btn-outline-primary" href="<?= base_url("tienda/$microId/carrito") ?>">
     <i class="mdi mdi-cart"></i> Ver carrito
   </a>
 </div>
@@ -24,7 +24,7 @@
           <p class="text-muted"><?= esc($p['descripcion'] ?? '') ?></p>
           <h6><?= number_format((float)$p['precio'], 2) ?> Bs</h6>
 
-          <form method="post" action="<?= site_url('carrito/add') ?>">
+          <form method="post" action="<?= base_url("tienda/$microId/carrito/add") ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="producto_id" value="<?= (int)$p['id'] ?>">
 
