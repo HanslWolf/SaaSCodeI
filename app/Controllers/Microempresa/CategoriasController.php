@@ -49,15 +49,14 @@ class CategoriasController extends BaseController
         $nombre = trim((string)$this->request->getPost('nombre'));
 
         if ($nombre === '') {
-            return redirect()->back()->with('error', 'El nombre es obligatorio.');
+            return redirect()->back()->withInput()->with('error', 'El nombre es obligatorio.');
         }
 
         $cats = new CategoriaModel();
 
-        
         $existe = $cats->where('microempresa_id', $microId)->where('nombre', $nombre)->first();
         if ($existe) {
-            return redirect()->back()->with('error', 'Ya existe una categoría con ese nombre.');
+            return redirect()->back()->withInput()->with('error', 'Ya existe una categoría con ese nombre.');
         }
 
         $cats->insert([
@@ -93,7 +92,7 @@ class CategoriasController extends BaseController
         $estado = (int)($this->request->getPost('estado') ?? 1);
 
         if ($nombre === '') {
-            return redirect()->back()->with('error', 'El nombre es obligatorio.');
+            return redirect()->back()->withInput()->with('error', 'El nombre es obligatorio.');
         }
 
         $cats = new CategoriaModel();
@@ -104,7 +103,7 @@ class CategoriasController extends BaseController
         // Evitar duplicados por microempresa (ignorando el mismo id)
         $dup = $cats->where('microempresa_id', $microId)->where('nombre', $nombre)->first();
         if ($dup && (int)$dup['id'] !== (int)$id) {
-            return redirect()->back()->with('error', 'Ya existe una categoría con ese nombre.');
+            return redirect()->back()->withInput()->with('error', 'Ya existe una categoría con ese nombre.');
         }
 
         $cats->update($id, [
@@ -124,6 +123,12 @@ class CategoriasController extends BaseController
 
         $categoria = $cats->where('microempresa_id', $microId)->find($id);
         if (!$categoria) return redirect()->to('/microempresa/categorias')->with('error', 'Categoría no encontrada');
+
+        $db = db_connect();
+        $db->table('productos')
+            ->where('microempresa_id', $microId)
+            ->where('categoria_id', (int)$id)
+            ->update(['categoria_id' => null]);
 
         $cats->delete($id);
 

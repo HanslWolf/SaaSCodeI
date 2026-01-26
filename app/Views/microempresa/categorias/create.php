@@ -17,7 +17,7 @@
 
       <div class="form-group">
         <label>Nombre</label>
-        <input class="form-control" name="nombre" required>
+        <input class="form-control" name="nombre" required value="<?= esc(old('nombre') ?? '') ?>">
       </div>
 
       <button class="btn btn-primary" type="submit">
