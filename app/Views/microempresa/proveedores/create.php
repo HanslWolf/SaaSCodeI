@@ -22,27 +22,27 @@
       <div class="row">
         <div class="col-md-6 form-group">
           <label>Nombre *</label>
-          <input type="text" class="form-control" name="nombre" required value="<?= old('nombre') ?>">
+          <input type="text" class="form-control" name="nombre" required value="<?= esc(old('nombre') ?? '') ?>">
         </div>
 
         <div class="col-md-6 form-group">
           <label>NIT</label>
-          <input type="text" class="form-control" name="nit" value="<?= old('nit') ?>">
+          <input type="text" class="form-control" name="nit" value="<?= esc(old('nit') ?? '') ?>">
         </div>
 
         <div class="col-md-6 form-group">
           <label>Teléfono</label>
-          <input type="text" class="form-control" name="telefono" value="<?= old('telefono') ?>">
+          <input type="text" class="form-control" name="telefono" value="<?= esc(old('telefono') ?? '') ?>">
         </div>
 
         <div class="col-md-6 form-group">
           <label>Email</label>
-          <input type="email" class="form-control" name="email" value="<?= old('email') ?>">
+          <input type="email" class="form-control" name="email" value="<?= esc(old('email') ?? '') ?>">
         </div>
 
         <div class="col-md-12 form-group">
           <label>Dirección</label>
-          <input type="text" class="form-control" name="direccion" value="<?= old('direccion') ?>">
+          <input type="text" class="form-control" name="direccion" value="<?= esc(old('direccion') ?? '') ?>">
         </div>
       </div>
 
@@ -56,7 +56,7 @@
           <select class="form-control" name="metodo_pago">
             <?php
               $metodos = ['' => '-- Seleccione --', 'efectivo'=>'Efectivo', 'transferencia'=>'Transferencia', 'qr'=>'QR'];
-              $actual = old('metodo_pago');
+              $actual = old('metodo_pago') ?? '';
               foreach($metodos as $k=>$v):
             ?>
               <option value="<?= $k ?>" <?= ($actual === $k ? 'selected' : '') ?>><?= $v ?></option>
@@ -66,17 +66,17 @@
 
         <div class="col-md-3 form-group">
           <label>Banco</label>
-          <input type="text" class="form-control" name="banco" value="<?= old('banco') ?>">
+          <input type="text" class="form-control" name="banco" value="<?= esc(old('banco') ?? '') ?>">
         </div>
 
         <div class="col-md-3 form-group">
           <label>Nro. cuenta</label>
-          <input type="text" class="form-control" name="nro_cuenta" value="<?= old('nro_cuenta') ?>">
+          <input type="text" class="form-control" name="nro_cuenta" value="<?= esc(old('nro_cuenta') ?? '') ?>">
         </div>
 
         <div class="col-md-3 form-group">
           <label>Titular</label>
-          <input type="text" class="form-control" name="titular_cuenta" value="<?= old('titular_cuenta') ?>">
+          <input type="text" class="form-control" name="titular_cuenta" value="<?= esc(old('titular_cuenta') ?? '') ?>">
         </div>
       </div>
 

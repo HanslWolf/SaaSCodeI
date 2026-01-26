@@ -19,6 +19,10 @@
   <div class="alert alert-danger"><?= esc(session()->getFlashdata('error')) ?></div>
 <?php endif; ?>
 
+<div class="alert alert-info">
+  Debes asignar <strong>al menos 2 productos</strong> a este proveedor para continuar.
+</div>
+
 <div class="card">
   <div class="card-body">
     <form method="post" action="<?= base_url('microempresa/proveedores/'.$proveedor['id'].'/productos') ?>">

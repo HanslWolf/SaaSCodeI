@@ -4,6 +4,7 @@ namespace App\Controllers\Microempresa;
 
 use App\Controllers\BaseController;
 use App\Models\ProveedorModel;
+use App\Models\ProductoModel;
 
 class ProveedoresController extends BaseController
 {
@@ -62,8 +63,8 @@ class ProveedoresController extends BaseController
             'nit'             => trim((string)$this->request->getPost('nit')),
             'metodo_pago'     => trim((string)$this->request->getPost('metodo_pago')),
             'banco'           => trim((string)$this->request->getPost('banco')),
-            'numero_cuenta'   => trim((string)$this->request->getPost('numero_cuenta')),
-            'titular'         => trim((string)$this->request->getPost('titular')),
+            'nro_cuenta'      => trim((string)$this->request->getPost('nro_cuenta')),
+            'titular_cuenta'  => trim((string)$this->request->getPost('titular_cuenta')),
             'is_active'       => 1,
         ];
 
@@ -72,7 +73,10 @@ class ProveedoresController extends BaseController
             return redirect()->back()->withInput()->with('error', implode(' | ', $model->errors()));
         }
 
-        return redirect()->to('/microempresa/proveedores')->with('msg', 'Proveedor creado');
+        $proveedorId = (int)$model->getInsertID();
+
+        return redirect()->to('/microempresa/proveedores/'.$proveedorId.'/productos')
+            ->with('msg', 'Proveedor creado. Asigna al menos 2 productos.');
     }
 
     public function edit($id)
@@ -118,11 +122,9 @@ class ProveedoresController extends BaseController
             'nit'           => trim((string)$this->request->getPost('nit')),
             'metodo_pago'   => trim((string)$this->request->getPost('metodo_pago')),
             'banco'         => trim((string)$this->request->getPost('banco')),
-            'numero_cuenta' => trim((string)$this->request->getPost('numero_cuenta')),
-            'titular'       => trim((string)$this->request->getPost('titular')),
+            'nro_cuenta'    => trim((string)$this->request->getPost('nro_cuenta')),
+            'titular_cuenta'=> trim((string)$this->request->getPost('titular_cuenta')),
         ];
-        if ($numeroCuenta !== '') $data['numero_cuenta'] = $numeroCuenta;
-if ($titular !== '')      $data['titular'] = $titular;
 
         if (!$model->update((int)$id, $data)) {
             return redirect()->back()->withInput()->with('error', implode(' | ', $model->errors()));
@@ -236,24 +238,37 @@ if ($titular !== '')      $data['titular'] = $titular;
         $seleccion = $this->request->getPost('productos');
         $seleccion = is_array($seleccion) ? array_map('intval', $seleccion) : [];
 
+        if (count($seleccion) < 2) {
+            return redirect()->back()->withInput()->with('error', 'Debes asignar al menos 2 productos al proveedor.');
+        }
+
+        $productoModel = new ProductoModel();
+        $productosValidos = $productoModel->where('microempresa_id', $microId)
+            ->whereIn('id', $seleccion)
+            ->findAll();
+
+        $validIds = array_map(fn($p) => (int)$p['id'], $productosValidos);
+
+        if (count($validIds) < 2) {
+            return redirect()->back()->withInput()->with('error', 'Selecciona al menos 2 productos válidos de tu microempresa.');
+        }
+
         $db = db_connect();
 
         // ✅ borramos asignaciones anteriores
         $db->table('proveedor_productos')->where('proveedor_id', $proveedorId)->delete();
 
         // ✅ insertamos nuevas
-        if (!empty($seleccion)) {
-            $batch = [];
-            $now = date('Y-m-d H:i:s');
-            foreach ($seleccion as $prodId) {
-                $batch[] = [
-                    'proveedor_id' => $proveedorId,
-                    'producto_id'  => (int)$prodId,
-                    'created_at'   => $now,
-                ];
-            }
-            $db->table('proveedor_productos')->insertBatch($batch);
+        $batch = [];
+        $now = date('Y-m-d H:i:s');
+        foreach ($validIds as $prodId) {
+            $batch[] = [
+                'proveedor_id' => $proveedorId,
+                'producto_id'  => (int)$prodId,
+                'created_at'   => $now,
+            ];
         }
+        $db->table('proveedor_productos')->insertBatch($batch);
 
         return redirect()->to('/microempresa/proveedores/'.$proveedorId.'/productos')
                          ->with('msg', 'Productos asignados correctamente');

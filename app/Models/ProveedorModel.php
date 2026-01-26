@@ -12,7 +12,7 @@ class ProveedorModel extends Model
     protected $allowedFields = [
         'microempresa_id',
         'nombre','telefono','email','direccion','nit',
-        'metodo_pago','banco','numero_cuenta','titular',
+        'metodo_pago','banco','nro_cuenta','titular_cuenta',
         'is_active',
         'created_at','updated_at'
     ];
