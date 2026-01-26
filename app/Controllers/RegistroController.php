@@ -37,11 +37,26 @@ class RegistroController extends BaseController
             return redirect()->back()->withInput()->with('error','Ese email ya está registrado.');
         }
 
+        $planModel = new PlanModel();
+        $plan = null;
+
+        if ($planId > 0) {
+            $plan = $planModel->where('id', $planId)->where('is_active', 1)->first();
+        }
+
+        if (!$plan) {
+            $plan = $planModel->where('is_active', 1)->orderBy('id', 'ASC')->first();
+        }
+
+        if (!$plan) {
+            return redirect()->back()->withInput()->with('error','No hay planes disponibles. Ejecuta el seeder de planes.');
+        }
+
         $micro = new MicroempresaModel();
         $micro->insert([
             'nombre' => $empresaNombre,
             'nit' => $nit,
-            'plan_id' => $planId,
+            'plan_id' => (int)$plan['id'],
             'estado' => 1,
             'created_at' => date('Y-m-d H:i:s'),
         ]);

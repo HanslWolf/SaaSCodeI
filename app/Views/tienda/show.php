@@ -1,9 +1,14 @@
 <?= $this->extend('layouts/celestial') ?>
 <?= $this->section('content') ?>
 
+<?php
+  $microId = $microId ?? (int)($p['microempresa_id'] ?? (session()->get('microempresa_id') ?? 0));
+  $tiendaUrl = $microId > 0 ? base_url("tienda/$microId") : base_url('/');
+?>
+
 <div class="page-header d-flex align-items-center justify-content-between">
   <h3 class="page-title mb-0"><?= esc($p['nombre']) ?></h3>
-  <a class="btn btn-outline-secondary" href="<?= site_url('tienda') ?>">
+  <a class="btn btn-outline-secondary" href="<?= $tiendaUrl ?>">
     <i class="mdi mdi-arrow-left"></i> Volver
   </a>
 </div>
@@ -13,7 +18,7 @@
     <p class="text-muted"><?= esc($p['descripcion'] ?? '') ?></p>
     <h4><?= number_format((float)$p['precio'], 2) ?> Bs</h4>
 
-    <form method="post" action="<?= site_url('carrito/add') ?>" class="mt-3">
+    <form method="post" action="<?= base_url("tienda/$microId/carrito/add") ?>" class="mt-3">
       <?= csrf_field() ?>
       <input type="hidden" name="producto_id" value="<?= (int)$p['id'] ?>">
 

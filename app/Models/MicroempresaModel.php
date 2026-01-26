@@ -26,7 +26,9 @@ class MicroempresaModel extends Model
         'impuesto_nombre',
         'impuesto_porcentaje',
         'logo',
-        'horario'
+        'horario',
+        'created_at',
+        'updated_at',
     ];
 
     protected bool $allowEmptyInserts = false;

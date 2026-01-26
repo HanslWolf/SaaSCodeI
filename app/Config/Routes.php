@@ -131,6 +131,12 @@ $routes->group('microempresa', ['filter' => 'auth'], function ($routes) {
     $routes->get('clientes/(:num)/historial', 'Microempresa\ClientesController::historial/$1');
     $routes->get('clientes/search', 'Microempresa\ClientesController::search');
 
+    // -------- VENTAS (POS)
+    $routes->get('ventas', 'Microempresa\VentasController::index');
+    $routes->get('ventas/create', 'Microempresa\VentasController::create');
+    $routes->post('ventas', 'Microempresa\VentasController::store');
+    $routes->get('ventas/(:num)', 'Microempresa\VentasController::show/$1');
+
     // -------- VENTAS ONLINE (BACKOFFICE)
     $routes->get('ventas-online', 'Microempresa\VentasOnlineController::index');
     $routes->get('ventas-online/(:num)', 'Microempresa\VentasOnlineController::show/$1');
